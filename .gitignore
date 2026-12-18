@@ -1,0 +1,43 @@
+# Environment & Secrets
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+**/.env.example
+
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Frontend Build & Cache
+dist/
+**/dist/
+build/
+**/build/
+.vite/
+**/.vite/
+
+# AWS Credentials & IoT Certificates
+.aws/
+backend/iot/certs/
+**/certs/
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+
+# Python / AI Artifacts
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Logs & OS Artifacts
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
