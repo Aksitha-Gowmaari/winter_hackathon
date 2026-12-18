@@ -4,12 +4,17 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from typing import Optional
 
+from ai.risk_engine.physics_features import extract_physics_features
+from ai.inference.inference import risk_engine
+
+
 # Create FastAPI application
 app = FastAPI(
     title="MistMap Backend API",
     description="AI-powered fog, visibility and air-quality risk analysis",
-    version="1.0.0"
+    version="1.1.0"
 )
+
 
 # Allow frontend connections during development
 app.add_middleware(
@@ -58,22 +63,46 @@ def health_check():
 @app.post("/api/predict")
 def predict_weather(data: WeatherInput):
 
-    # Physics-based feature calculations
-    from ai.risk_engine.physics_features import extract_physics_features
-
+    # Step 1: Calculate physics-informed weather features
     readings = data.model_dump(exclude_none=True)
 
     features = extract_physics_features(readings)
 
+    # Step 2: Generate predictions using the inference engine
+    fog_result = risk_engine.predict("fog", features)
+
+    visibility_result = risk_engine.predict(
+        "visibility",
+        features
+    )
+
+    air_quality_result = risk_engine.predict(
+        "air_quality",
+        features
+    )
+
+    # Step 3: Return features and risk predictions
     return {
         "status": "success",
         "project": "MistMap",
         "features": features,
         "predictions": {
-            "fog_probability": None,
-            "fog_risk": "MODEL_NOT_TRAINED",
-            "visibility_risk": "PENDING",
-            "air_quality_risk": "PENDING"
+            "fog_probability": fog_result.get("probability"),
+            "fog_risk": fog_result.get("risk_level")
+            if fog_result["status"] == "success"
+            else fog_result["status"],
+
+            "visibility_risk": visibility_result.get("risk_level")
+            if visibility_result["status"] == "success"
+            else visibility_result["status"],
+
+            "air_quality_risk": air_quality_result.get("risk_level")
+            if air_quality_result["status"] == "success"
+            else air_quality_result["status"],
+
+            "fog_model_status": fog_result["status"],
+            "visibility_model_status": visibility_result["status"],
+            "air_quality_model_status": air_quality_result["status"]
         },
-        "message": "Weather features calculated. Prediction models are under development."
+        "message": "Weather features calculated and inference engine executed."
     }
