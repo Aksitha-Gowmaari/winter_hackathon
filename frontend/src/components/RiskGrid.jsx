@@ -1,7 +1,31 @@
 
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Polygon, Tooltip } from 'react-leaflet';
-import { getRiskCellStyle, resolveCategoryFromScore } from '../data/mapConfig';
+import {
+  getRiskCellStyle,
+  resolveCategoryFromScore,
+} from '../data/mapConfig';
+
+function convertRing(ring) {
+  return ring.map(([lng, lat]) => [lat, lng]);
+}
+
+function convertGeometry(geometry) {
+  if (!geometry?.coordinates) return [];
+
+  if (geometry.type === 'Polygon') {
+    return geometry.coordinates.map(convertRing);
+  }
+
+  if (geometry.type === 'MultiPolygon') {
+    return geometry.coordinates.map((polygon) =>
+      polygon.map(convertRing)
+    );
+  }
+
+  console.warn('Unsupported grid geometry:', geometry.type);
+  return [];
+}
 
 function GridCellPolygon({
   feature,
@@ -11,12 +35,14 @@ function GridCellPolygon({
   onHoverCell,
 }) {
   const polygonRef = useRef(null);
-  const { properties, geometry } = feature;
 
-  const positions = useMemo(() => {
-    const outerRing = geometry?.coordinates?.[0] || [];
-    return outerRing.map(([lng, lat]) => [lat, lng]);
-  }, [geometry]);
+  const properties = feature?.properties || {};
+  const geometry = feature?.geometry;
+
+  const positions = useMemo(
+    () => convertGeometry(geometry),
+    [geometry]
+  );
 
   const hasPrediction =
     typeof properties.riskScore === 'number' &&
@@ -27,7 +53,11 @@ function GridCellPolygon({
       return {
         fillColor: '#94A3B8',
         fillOpacity: isSelected ? 0.35 : isHovered ? 0.25 : 0.10,
-        color: isSelected ? '#0F172A' : isHovered ? '#0284C7' : '#64748B',
+        color: isSelected
+          ? '#0F172A'
+          : isHovered
+            ? '#0284C7'
+            : '#64748B',
         weight: isSelected ? 2.5 : isHovered ? 2 : 0.7,
         opacity: 0.7,
       };
@@ -50,6 +80,10 @@ function GridCellPolygon({
     }
   }, [isSelected]);
 
+  if (!feature || !properties.cellId || !positions.length) {
+    return null;
+  }
+
   return (
     <Polygon
       ref={polygonRef}
@@ -58,6 +92,7 @@ function GridCellPolygon({
       eventHandlers={{
         click: (event) => {
           event.originalEvent?.stopPropagation?.();
+
           onSelectCell({
             ...properties,
             lat: properties.centerLat,
@@ -127,8 +162,10 @@ export default function RiskGrid({
 
   return (
     <>
-      {features.map((feature) => {
-        const cellId = feature.properties.cellId;
+      {features.filter(Boolean).map((feature) => {
+        const cellId = feature.properties?.cellId;
+
+        if (!cellId) return null;
 
         return (
           <GridCellPolygon

@@ -1,4 +1,4 @@
-
+﻿
 import React, { useMemo, useState, useEffect } from 'react';
 import riskCellsRaw from '../data/risk_cells.geojson?raw';
 import sensorsDataset from '../data/sensors.json';
@@ -36,7 +36,7 @@ export default function MapDashboard({ predictionOverrides = null }) {
 
     let cancelled = false;
 
-    import('../data/india_grid.geojson?raw')
+    import('../data/india_grid_clipped.geojson?raw')
       .then((module) => {
         if (!cancelled) {
           setIndiaGridData(JSON.parse(module.default));
@@ -117,7 +117,7 @@ export default function MapDashboard({ predictionOverrides = null }) {
             <div className="mistmap-title-row">
               <h1 className="mistmap-title">MistMap</h1>
               <span className="mistmap-phase-badge">
-                Phase 1 · Map Foundation
+                Phase 1 Â· Map Foundation
               </span>
             </div>
 
@@ -135,7 +135,7 @@ export default function MapDashboard({ predictionOverrides = null }) {
             title="The geographical grid is not a live fog forecast"
           >
             <span className="demo-dot" aria-hidden="true" />
-            <span>DEMO DATA · Not Live Forecast</span>
+            <span>DEMO DATA Â· Not Live Forecast</span>
           </div>
         </div>
       </header>
@@ -226,7 +226,7 @@ export default function MapDashboard({ predictionOverrides = null }) {
         <div className="india-grid-notice">
           {indiaGridError ||
             (indiaGridData
-              ? `India-wide geographical grid · ${indiaGridData.features.length} cells · Fog predictions are not yet available for these cells.`
+              ? `India-wide geographical grid Â· ${indiaGridData.features.length} cells Â· Fog predictions are not yet available for these cells.`
               : 'Loading India geographical grid...')}
         </div>
       )}
