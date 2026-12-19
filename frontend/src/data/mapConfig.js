@@ -1,10 +1,26 @@
+
 /**
  * MistMap Configuration & Risk Taxonomy
- * Phase 1 - Map Foundation (Delhi-NCR)
- *
- * Centralizes map viewport defaults, OpenStreetMap tile settings,
- * Nominatim geocoding parameters, and fog-risk category styling.
+ * Supports India-wide geographical grid and Delhi-NCR demo map.
  */
+
+// ==========================================
+// INDIA-WIDE MAP CONFIGURATION
+// ==========================================
+
+export const INDIA_CENTER = [22.9734, 78.6569];
+export const INDIA_INITIAL_ZOOM = 5;
+export const INDIA_MIN_ZOOM = 4;
+export const INDIA_MAX_ZOOM = 18;
+
+export const INDIA_BOUNDS = [
+  [6.0, 67.0],
+  [38.5, 99.0],
+];
+
+// ==========================================
+// DELHI-NCR MAP CONFIGURATION
+// ==========================================
 
 export const NCR_CENTER = [28.55, 77.265];
 export const NCR_INITIAL_ZOOM = 10;
@@ -16,9 +32,19 @@ export const NCR_BOUNDS = [
   [28.78, 77.60],
 ];
 
-export const OSM_TILE_URL = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+// ==========================================
+// MAP TILE CONFIGURATION
+// ==========================================
+
+export const OSM_TILE_URL =
+  'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+
 export const OSM_ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+
+// ==========================================
+// LOCATION SEARCH CONFIGURATION
+// ==========================================
 
 export const NOMINATIM_CONFIG = {
   endpoint: 'https://nominatim.openstreetmap.org/search',
@@ -30,6 +56,10 @@ export const NOMINATIM_CONFIG = {
   attribution: 'Search powered by OpenStreetMap Nominatim',
 };
 
+// ==========================================
+// DELHI-NCR QUICK CITIES
+// ==========================================
+
 export const NCR_QUICK_CITIES = [
   { name: 'New Delhi', lat: 28.6139, lng: 77.209 },
   { name: 'Gurugram', lat: 28.4595, lng: 77.0266 },
@@ -39,7 +69,16 @@ export const NCR_QUICK_CITIES = [
   { name: 'Faridabad', lat: 28.4089, lng: 77.3178 },
 ];
 
-export const RISK_CATEGORY_ORDER = ['VERY_HIGH', 'HIGH', 'MODERATE', 'LOW'];
+// ==========================================
+// RISK CATEGORY CONFIGURATION
+// ==========================================
+
+export const RISK_CATEGORY_ORDER = [
+  'VERY_HIGH',
+  'HIGH',
+  'MODERATE',
+  'LOW',
+];
 
 export const RISK_CATEGORIES = {
   VERY_HIGH: {
@@ -53,8 +92,10 @@ export const RISK_CATEGORIES = {
     badgeBg: '#FEE2E2',
     badgeText: '#991B1B',
     badgeBorder: '#FCA5A5',
-    advisory: 'Dense fog conditions; severe visibility drop expected (< 50 m).',
+    advisory:
+      'Dense fog conditions; severe visibility drop expected (< 50 m).',
   },
+
   HIGH: {
     key: 'HIGH',
     colorLabel: 'Orange',
@@ -66,8 +107,10 @@ export const RISK_CATEGORIES = {
     badgeBg: '#FFEDD5',
     badgeText: '#9A3412',
     badgeBorder: '#FDBA74',
-    advisory: 'Thick fog patches likely; exercise caution on expressways.',
+    advisory:
+      'Thick fog patches likely; exercise caution on expressways.',
   },
+
   MODERATE: {
     key: 'MODERATE',
     colorLabel: 'Yellow',
@@ -79,8 +122,10 @@ export const RISK_CATEGORIES = {
     badgeBg: '#FEF9C3',
     badgeText: '#854D0E',
     badgeBorder: '#FDE047',
-    advisory: 'Shallow mist or haze; localized visibility reduction possible.',
+    advisory:
+      'Shallow mist or haze; localized visibility reduction possible.',
   },
+
   LOW: {
     key: 'LOW',
     colorLabel: 'Green',
@@ -92,14 +137,15 @@ export const RISK_CATEGORIES = {
     badgeBg: '#DCFCE7',
     badgeText: '#166534',
     badgeBorder: '#86EFAC',
-    advisory: 'Clear to light mist; normal winter travel conditions.',
+    advisory:
+      'Clear to light mist; normal winter travel conditions.',
   },
 };
 
-/**
- * Maps a 0-100 fog risk score to a risk category key.
- * Enables future AI prediction feeds to drive cell colors directly from scores.
- */
+// ==========================================
+// RISK SCORE TO CATEGORY
+// ==========================================
+
 export function resolveCategoryFromScore(score) {
   if (score >= 75) return 'VERY_HIGH';
   if (score >= 50) return 'HIGH';
@@ -107,12 +153,19 @@ export function resolveCategoryFromScore(score) {
   return 'LOW';
 }
 
-/**
- * Computes Leaflet polygon style for a grid cell based on its risk category
- * and current interactive state (selected / hovered).
- */
-export function getRiskCellStyle(riskCategory, { isSelected = false, isHovered = false } = {}) {
-  const category = RISK_CATEGORIES[riskCategory] || RISK_CATEGORIES.MODERATE;
+// ==========================================
+// GRID CELL STYLING
+// ==========================================
+
+export function getRiskCellStyle(
+  riskCategory,
+  {
+    isSelected = false,
+    isHovered = false,
+  } = {}
+) {
+  const category =
+    RISK_CATEGORIES[riskCategory] || RISK_CATEGORIES.MODERATE;
 
   if (isSelected) {
     return {

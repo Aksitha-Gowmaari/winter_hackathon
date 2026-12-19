@@ -1,25 +1,34 @@
+
 import React from 'react';
 import { RISK_CATEGORIES } from '../data/mapConfig';
 
-/**
- * Side inspector panel displaying detailed fog-risk and meteorological
- * metrics for the currently selected Delhi-NCR grid cell.
- */
 export default function CellPopup({ cell, onClose }) {
   if (!cell) return null;
 
-  const category = RISK_CATEGORIES[cell.riskCategory] || RISK_CATEGORIES.MODERATE;
+  const hasPrediction =
+    typeof cell.riskScore === 'number' &&
+    Number.isFinite(cell.riskScore);
+
+  const category = hasPrediction
+    ? RISK_CATEGORIES[cell.riskCategory]
+    : null;
+
+  const latitude = cell.centerLat ?? cell.lat;
+  const longitude = cell.centerLon ?? cell.lng;
 
   return (
     <aside className="cell-inspector-panel" aria-label="Selected grid cell details">
       <div className="cell-inspector-header">
         <div>
           <span className="cell-id-tag">CELL {cell.cellId}</span>
-          <h2 className="cell-area-title">{cell.areaName}</h2>
+          <h2 className="cell-area-title">
+            {cell.areaName || 'India Geographical Grid'}
+          </h2>
           <div className="cell-coords-text">
-            {cell.lat.toFixed(4)}° N, {cell.lng.toFixed(4)}° E
+            {latitude?.toFixed(4)}° N, {longitude?.toFixed(4)}° E
           </div>
         </div>
+
         <button
           type="button"
           className="cell-close-btn"
@@ -32,86 +41,90 @@ export default function CellPopup({ cell, onClose }) {
       </div>
 
       <div className="cell-inspector-body">
-        <div className="cell-risk-card">
-          <div className="cell-risk-top">
-            <span
-              className="cell-risk-badge"
-              style={{
-                backgroundColor: category.badgeBg,
-                color: category.badgeText,
-                borderColor: category.badgeBorder,
-              }}
-            >
-              {category.colorLabel} · {category.label}
-            </span>
-            <div className="cell-risk-score">
-              {cell.riskScore}
-              <span> / 100</span>
+        {hasPrediction ? (
+          <div className="cell-risk-card">
+            <div className="cell-risk-top">
+              <span
+                className="cell-risk-badge"
+                style={{
+                  backgroundColor: category?.badgeBg,
+                  color: category?.badgeText,
+                  borderColor: category?.badgeBorder,
+                }}
+              >
+                {category?.label || 'Prediction available'}
+              </span>
+
+              <div className="cell-risk-score">
+                {cell.riskScore}
+                <span> / 100</span>
+              </div>
             </div>
-          </div>
 
-          <div className="risk-progress-track" aria-hidden="true">
-            <div
-              className="risk-progress-fill"
-              style={{
-                width: `${Math.min(100, Math.max(0, cell.riskScore))}%`,
-                backgroundColor: category.fillColor,
-              }}
-            />
+            <p className="cell-advisory-text">
+              {category?.advisory || 'Risk prediction available.'}
+            </p>
           </div>
+        ) : (
+          <div className="cell-risk-card">
+            <div className="cell-risk-top">
+              <span className="cell-risk-badge">
+                Geographical Grid Only
+              </span>
+            </div>
 
-          <p className="cell-advisory-text">{category.advisory}</p>
-        </div>
+            <p className="cell-advisory-text">
+              AI fog-risk prediction is not available for this cell yet.
+            </p>
+          </div>
+        )}
 
         <div className="cell-metrics-grid">
           <div className="metric-box">
             <div className="metric-label">Cell ID</div>
             <div className="metric-value">{cell.cellId}</div>
           </div>
+
           <div className="metric-box">
-            <div className="metric-label">Fog Risk Score</div>
-            <div className="metric-value">{cell.riskScore} / 100</div>
+            <div className="metric-label">Grid Spacing</div>
+            <div className="metric-value">
+              {cell.gridSpacingDegrees ?? '—'}°
+            </div>
           </div>
+
           <div className="metric-box">
             <div className="metric-label">Latitude</div>
-            <div className="metric-value">{cell.lat.toFixed(4)}° N</div>
+            <div className="metric-value">
+              {latitude?.toFixed(4)}° N
+            </div>
           </div>
+
           <div className="metric-box">
             <div className="metric-label">Longitude</div>
-            <div className="metric-value">{cell.lng.toFixed(4)}° E</div>
+            <div className="metric-value">
+              {longitude?.toFixed(4)}° E
+            </div>
           </div>
+
           <div className="metric-box">
-            <div className="metric-label">Temperature</div>
-            <div className="metric-value">{cell.temperatureC} °C</div>
+            <div className="metric-label">Data Status</div>
+            <div className="metric-value">
+              {cell.dataStatus || 'Not specified'}
+            </div>
           </div>
+
           <div className="metric-box">
-            <div className="metric-label">Relative Humidity</div>
-            <div className="metric-value">{cell.humidityPct}%</div>
-          </div>
-          <div className="metric-box">
-            <div className="metric-label">Wind Speed</div>
-            <div className="metric-value">{cell.windSpeedKmh} km/h</div>
-          </div>
-          <div className="metric-box">
-            <div className="metric-label">Dew Point</div>
-            <div className="metric-value">{cell.dewPointC} °C</div>
-          </div>
-          <div className="metric-box">
-            <div className="metric-label">PM2.5 Level</div>
-            <div className="metric-value">{cell.pm25} µg/m³</div>
-          </div>
-          <div className="metric-box">
-            <div className="metric-label">Last Updated</div>
-            <div className="metric-value" style={{ fontSize: '0.78rem' }}>
-              {cell.lastUpdated}
+            <div className="metric-label">Fog Prediction</div>
+            <div className="metric-value">
+              {hasPrediction ? `${cell.riskScore}/100` : 'Not available'}
             </div>
           </div>
         </div>
 
         <div className="cell-meta-footer">
-          <strong>DEMO DATA NOTICE:</strong> Values shown for{' '}
-          <strong>{cell.areaName}</strong> are simulated Phase 1 baseline figures and
-          do not represent live meteorological or AI model predictions.
+          <strong>DATA NOTICE:</strong> Geographical grid information only.
+          Weather measurements and AI risk predictions will appear when
+          validated data and trained models are integrated.
         </div>
       </div>
     </aside>

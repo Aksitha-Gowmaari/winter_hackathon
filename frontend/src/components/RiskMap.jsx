@@ -1,5 +1,7 @@
+
 import React, { useEffect, useMemo } from 'react';
 import L from 'leaflet';
+
 import {
   MapContainer,
   Marker,
@@ -8,7 +10,12 @@ import {
   useMap,
   useMapEvents,
 } from 'react-leaflet';
+
 import {
+  INDIA_CENTER,
+  INDIA_INITIAL_ZOOM,
+  INDIA_MAX_ZOOM,
+  INDIA_MIN_ZOOM,
   NCR_CENTER,
   NCR_INITIAL_ZOOM,
   NCR_MAX_ZOOM,
@@ -16,6 +23,7 @@ import {
   OSM_ATTRIBUTION,
   OSM_TILE_URL,
 } from '../data/mapConfig';
+
 import RiskGrid from './RiskGrid';
 import SensorMarkers from './SensorMarkers';
 import MapControls from './MapControls';
@@ -31,14 +39,20 @@ function createSearchMarkerIcon() {
   });
 }
 
-function MapViewController({ searchedLocation, hasInspectorOpen, onMapBackgroundClick }) {
+function MapViewController({
+  searchedLocation,
+  hasInspectorOpen,
+  onMapBackgroundClick,
+}) {
   const map = useMap();
 
   useEffect(() => {
     if (searchedLocation) {
-      map.flyTo([searchedLocation.lat, searchedLocation.lng], 13, {
-        duration: 0.85,
-      });
+      map.flyTo(
+        [searchedLocation.lat, searchedLocation.lng],
+        13,
+        { duration: 0.85 }
+      );
     }
   }, [map, searchedLocation]);
 
@@ -46,6 +60,7 @@ function MapViewController({ searchedLocation, hasInspectorOpen, onMapBackground
     const timer = setTimeout(() => {
       map.invalidateSize({ animate: true });
     }, 150);
+
     return () => clearTimeout(timer);
   }, [map, hasInspectorOpen]);
 
@@ -58,9 +73,6 @@ function MapViewController({ searchedLocation, hasInspectorOpen, onMapBackground
   return null;
 }
 
-/**
- * Core interactive Leaflet map centered on Delhi-NCR.
- */
 export default function RiskMap({
   gridData,
   predictionOverrides,
@@ -73,27 +85,61 @@ export default function RiskMap({
   onSelectCell,
   onHoverCell,
   onClearSearchMarker,
+  mapMode = 'ncr',
 }) {
-  const searchIcon = useMemo(() => createSearchMarkerIcon(), []);
+  const searchIcon = useMemo(
+    () => createSearchMarkerIcon(),
+    []
+  );
+
+  const isIndiaMode = mapMode === 'india';
+
+  const center = isIndiaMode
+    ? INDIA_CENTER
+    : NCR_CENTER;
+
+  const initialZoom = isIndiaMode
+    ? INDIA_INITIAL_ZOOM
+    : NCR_INITIAL_ZOOM;
+
+  const minZoom = isIndiaMode
+    ? INDIA_MIN_ZOOM
+    : NCR_MIN_ZOOM;
+
+  const maxZoom = isIndiaMode
+    ? INDIA_MAX_ZOOM
+    : NCR_MAX_ZOOM;
 
   return (
     <div className="map-stage">
       <div className="map-instruction-pill">
-        <span>Delhi-NCR Fog Risk Grid</span>
+        <span>
+          {isIndiaMode
+            ? 'India-Wide Geographical Grid'
+            : 'Delhi-NCR Fog Risk Grid'}
+        </span>
+
         <span>·</span>
-        <span>Click any cell or sensor marker to inspect</span>
+
+        <span>
+          Click any cell or sensor marker to inspect
+        </span>
       </div>
 
       <MapContainer
-        center={NCR_CENTER}
-        zoom={NCR_INITIAL_ZOOM}
-        minZoom={NCR_MIN_ZOOM}
-        maxZoom={NCR_MAX_ZOOM}
+        key={mapMode}
+        center={center}
+        zoom={initialZoom}
+        minZoom={minZoom}
+        maxZoom={maxZoom}
         zoomControl={false}
         scrollWheelZoom={true}
         className="mistmap-leaflet-container"
       >
-        <TileLayer url={OSM_TILE_URL} attribution={OSM_ATTRIBUTION} />
+        <TileLayer
+          url={OSM_TILE_URL}
+          attribution={OSM_ATTRIBUTION}
+        />
 
         <MapViewController
           searchedLocation={searchedLocation}
@@ -112,30 +158,50 @@ export default function RiskMap({
           />
         )}
 
-        {showSensors && <SensorMarkers sensors={sensors} />}
+        {showSensors && !isIndiaMode && (
+          <SensorMarkers sensors={sensors} />
+        )}
 
         {searchedLocation && (
           <Marker
-            position={[searchedLocation.lat, searchedLocation.lng]}
+            position={[
+              searchedLocation.lat,
+              searchedLocation.lng,
+            ]}
             icon={searchIcon}
           >
             <Popup>
               <div className="sensor-popup-card">
-                <span className="sensor-popup-badge">Searched Location</span>
-                <h3 className="sensor-popup-title">{searchedLocation.name}</h3>
-                <p className="sensor-popup-sub">{searchedLocation.displayName}</p>
+                <span className="sensor-popup-badge">
+                  Searched Location
+                </span>
+
+                <h3 className="sensor-popup-title">
+                  {searchedLocation.name}
+                </h3>
+
+                <p className="sensor-popup-sub">
+                  {searchedLocation.displayName}
+                </p>
+
                 <table className="sensor-popup-table">
                   <tbody>
                     <tr>
                       <td>Latitude</td>
-                      <td>{searchedLocation.lat.toFixed(4)}° N</td>
+                      <td>
+                        {searchedLocation.lat.toFixed(4)}° N
+                      </td>
                     </tr>
+
                     <tr>
                       <td>Longitude</td>
-                      <td>{searchedLocation.lng.toFixed(4)}° E</td>
+                      <td>
+                        {searchedLocation.lng.toFixed(4)}° E
+                      </td>
                     </tr>
                   </tbody>
                 </table>
+
                 <button
                   type="button"
                   onClick={onClearSearchMarker}
@@ -160,7 +226,8 @@ export default function RiskMap({
         )}
 
         <MapControls />
-        <RiskLegend />
+
+        {!isIndiaMode && <RiskLegend />}
       </MapContainer>
     </div>
   );

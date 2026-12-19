@@ -1,20 +1,21 @@
+
 import React, { useEffect, useRef, useState } from 'react';
 import { NCR_QUICK_CITIES, NOMINATIM_CONFIG } from '../data/mapConfig';
 
-/**
- * Delhi-NCR location search powered by OpenStreetMap Nominatim,
- * with quick city presets and clear-search support.
- */
 export default function LocationSearch({
   selectedLocation,
   onSelectLocation,
   onClearLocation,
+  mapMode = 'ncr',
 }) {
+  const isIndiaMode = mapMode === 'india';
+
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+
   const wrapperRef = useRef(null);
   const abortRef = useRef(null);
 
@@ -24,21 +25,22 @@ export default function LocationSearch({
         setIsOpen(false);
       }
     };
+
     document.addEventListener('mousedown', handleOutsideClick);
     return () => document.removeEventListener('mousedown', handleOutsideClick);
   }, []);
 
   const runNominatimSearch = async (searchText) => {
     const trimmed = searchText.trim();
+
     if (trimmed.length < NOMINATIM_CONFIG.minQueryLength) {
       setResults([]);
       setErrorMsg('');
       return;
     }
 
-    if (abortRef.current) {
-      abortRef.current.abort();
-    }
+    abortRef.current?.abort();
+
     const controller = new AbortController();
     abortRef.current = controller;
 
@@ -47,22 +49,23 @@ export default function LocationSearch({
 
     try {
       const params = new URLSearchParams({
-        q: `${trimmed}, NCR, India`,
+        q: isIndiaMode ? `${trimmed}, India` : `${trimmed}, NCR, India`,
         format: 'jsonv2',
         addressdetails: '1',
         limit: String(NOMINATIM_CONFIG.limit),
-        viewbox: NOMINATIM_CONFIG.viewbox,
         bounded: '0',
         countrycodes: NOMINATIM_CONFIG.countryCode,
       });
+
+      if (!isIndiaMode && NOMINATIM_CONFIG.viewbox) {
+        params.set('viewbox', NOMINATIM_CONFIG.viewbox);
+      }
 
       const response = await fetch(
         `${NOMINATIM_CONFIG.endpoint}?${params.toString()}`,
         {
           signal: controller.signal,
-          headers: {
-            'Accept-Language': 'en',
-          },
+          headers: { 'Accept-Language': 'en' },
         }
       );
 
@@ -71,6 +74,7 @@ export default function LocationSearch({
       }
 
       const data = await response.json();
+
       const mapped = (Array.isArray(data) ? data : []).map((item) => ({
         id: String(item.place_id),
         name: item.name || item.display_name.split(',')[0],
@@ -81,34 +85,46 @@ export default function LocationSearch({
       }));
 
       setResults(mapped);
+
       if (mapped.length === 0) {
-        setErrorMsg('No matching Delhi-NCR locations found. Try a city below.');
+        setErrorMsg(
+          isIndiaMode
+            ? 'No matching Indian locations found. Try another search.'
+            : 'No matching Delhi-NCR locations found. Try a city below.'
+        );
       }
     } catch (err) {
       if (err.name === 'AbortError') return;
-      const fallbackMatches = NCR_QUICK_CITIES.filter((c) =>
-        c.name.toLowerCase().includes(trimmed.toLowerCase())
-      ).map((c) => ({
-        id: `preset-${c.name}`,
-        name: c.name,
-        displayName: `${c.name}, Delhi-NCR, India`,
-        lat: c.lat,
-        lng: c.lng,
-        source: 'preset',
-      }));
+
+      const fallbackMatches = !isIndiaMode
+        ? NCR_QUICK_CITIES.filter((city) =>
+            city.name.toLowerCase().includes(trimmed.toLowerCase())
+          ).map((city) => ({
+            id: `preset-${city.name}`,
+            name: city.name,
+            displayName: `${city.name}, Delhi-NCR, India`,
+            lat: city.lat,
+            lng: city.lng,
+            source: 'preset',
+          }))
+        : [];
+
       setResults(fallbackMatches);
       setErrorMsg(
         fallbackMatches.length > 0
           ? 'Live geocoder unavailable; showing NCR city matches.'
-          : 'Live geocoding request could not be completed. Use quick cities below.'
+          : 'Live geocoding request could not be completed. Please try again.'
       );
     } finally {
-      setIsLoading(false);
+      if (abortRef.current === controller) {
+        setIsLoading(false);
+      }
     }
   };
 
   useEffect(() => {
     const trimmed = query.trim();
+
     if (trimmed.length < NOMINATIM_CONFIG.minQueryLength) {
       setResults([]);
       setErrorMsg('');
@@ -121,7 +137,7 @@ export default function LocationSearch({
     }, NOMINATIM_CONFIG.debounceMs);
 
     return () => clearTimeout(timer);
-  }, [query]);
+  }, [query, mapMode]);
 
   const handleSubmit = (event) => {
     event.preventDefault();
@@ -129,16 +145,14 @@ export default function LocationSearch({
     runNominatimSearch(query);
   };
 
-  const handlePickLocation = (loc) => {
-    setQuery(loc.name);
+  const handlePickLocation = (location) => {
+    setQuery(location.name);
     setIsOpen(false);
-    onSelectLocation(loc);
+    onSelectLocation(location);
   };
 
   const handleClear = () => {
-    if (abortRef.current) {
-      abortRef.current.abort();
-    }
+    abortRef.current?.abort();
     setQuery('');
     setResults([]);
     setErrorMsg('');
@@ -148,7 +162,11 @@ export default function LocationSearch({
 
   return (
     <div ref={wrapperRef} className="location-search-wrapper">
-      <form className="location-search-form" onSubmit={handleSubmit} role="search">
+      <form
+        className="location-search-form"
+        onSubmit={handleSubmit}
+        role="search"
+      >
         <span className="search-icon" aria-hidden="true">
           <svg
             width="16"
@@ -170,12 +188,18 @@ export default function LocationSearch({
           className="location-search-input"
           value={query}
           onFocus={() => setIsOpen(true)}
-          onChange={(e) => {
-            setQuery(e.target.value);
+          onChange={(event) => {
+            setQuery(event.target.value);
             setIsOpen(true);
           }}
-          placeholder="Search Delhi-NCR (Delhi, Gurugram, Noida, Ghaziabad, Faridabad)..."
-          aria-label="Search locations in Delhi-NCR"
+          placeholder={
+            isIndiaMode
+              ? 'Search anywhere in India (Delhi, Mumbai, Chennai...)'
+              : 'Search Delhi-NCR (Delhi, Gurugram, Noida...)'
+          }
+          aria-label={
+            isIndiaMode ? 'Search locations in India' : 'Search locations in Delhi-NCR'
+          }
         />
 
         {(query || selectedLocation) && (
@@ -196,38 +220,48 @@ export default function LocationSearch({
 
       {isOpen && (
         <div className="search-dropdown" role="listbox" aria-label="Search suggestions">
-          <div className="search-dropdown-section">Delhi-NCR Quick Cities</div>
-          <div className="search-quick-cities">
-            {NCR_QUICK_CITIES.map((city) => (
-              <button
-                key={city.name}
-                type="button"
-                className="quick-city-chip"
-                onClick={() =>
-                  handlePickLocation({
-                    id: `city-${city.name}`,
-                    name: city.name,
-                    displayName: `${city.name}, Delhi-NCR`,
-                    lat: city.lat,
-                    lng: city.lng,
-                    source: 'preset',
-                  })
-                }
-              >
-                {city.name}
-              </button>
-            ))}
-          </div>
+          {!isIndiaMode && (
+            <>
+              <div className="search-dropdown-section">Delhi-NCR Quick Cities</div>
+
+              <div className="search-quick-cities">
+                {NCR_QUICK_CITIES.map((city) => (
+                  <button
+                    key={city.name}
+                    type="button"
+                    className="quick-city-chip"
+                    onClick={() =>
+                      handlePickLocation({
+                        id: `city-${city.name}`,
+                        name: city.name,
+                        displayName: `${city.name}, Delhi-NCR`,
+                        lat: city.lat,
+                        lng: city.lng,
+                        source: 'preset',
+                      })
+                    }
+                  >
+                    {city.name}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
 
           {query.trim().length >= NOMINATIM_CONFIG.minQueryLength && (
             <>
               <div className="search-dropdown-section">Search Results</div>
+
               {isLoading && (
-                <div className="search-status-msg">Searching Delhi-NCR...</div>
+                <div className="search-status-msg">
+                  Searching {isIndiaMode ? 'India' : 'Delhi-NCR'}...
+                </div>
               )}
+
               {!isLoading && errorMsg && (
                 <div className="search-status-msg error">{errorMsg}</div>
               )}
+
               {!isLoading &&
                 results.map((item) => (
                   <button
@@ -243,7 +277,9 @@ export default function LocationSearch({
             </>
           )}
 
-          <div className="search-attribution">{NOMINATIM_CONFIG.attribution}</div>
+          <div className="search-attribution">
+            {NOMINATIM_CONFIG.attribution}
+          </div>
         </div>
       )}
     </div>
