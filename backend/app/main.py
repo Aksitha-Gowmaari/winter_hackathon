@@ -86,7 +86,7 @@ composite_risk_engine.train_anomaly_detector(normal_readings)
 @app.get("/")
 def home():
     return {
-        "status": "running",
+        "status": "online",
         "project": "MistMap",
         "message": "MistMap Backend API is running.",
     }
