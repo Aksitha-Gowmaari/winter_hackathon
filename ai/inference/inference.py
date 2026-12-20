@@ -1,3 +1,4 @@
+
 """
 MistMap - Model inference module.
 
@@ -10,6 +11,7 @@ from typing import Any, Dict
 
 import joblib
 import numpy as np
+import pandas as pd
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -22,7 +24,7 @@ MODEL_FILES = {
 }
 
 # Fixed feature order.
-# Future training code must use this same order.
+# All model training code must use this same order.
 MODEL_FEATURE_COLUMNS = {
     "fog": (
         "temperature_c",
@@ -101,7 +103,7 @@ class RiskInferenceEngine:
         risk_type: str,
         features: Dict[str, Any],
         model: Any,
-    ) -> np.ndarray:
+    ) -> pd.DataFrame:
         """Build model input using the fixed feature order."""
 
         columns = MODEL_FEATURE_COLUMNS[risk_type]
@@ -117,7 +119,7 @@ class RiskInferenceEngine:
                 + ", ".join(missing_columns)
             )
 
-        # Check feature names stored by models trained with named columns.
+        # Check feature names stored by trained models.
         model_columns = getattr(model, "feature_names_in_", None)
 
         if model_columns is not None:
@@ -141,13 +143,15 @@ class RiskInferenceEngine:
                 "Model features must contain finite numbers."
             )
 
-        return feature_array
+        # Preserve feature names for scikit-learn.
+        return pd.DataFrame(feature_array, columns=columns)
 
     def predict(
         self,
         risk_type: str,
         features: Dict[str, Any],
     ) -> Dict[str, Any]:
+        """Generate a prediction using a loaded model."""
 
         if risk_type not in MODEL_FILES:
             raise ValueError(f"Unsupported risk type: {risk_type}")
@@ -162,12 +166,12 @@ class RiskInferenceEngine:
                     "risk_type": risk_type,
                     "probability": None,
                     "risk_level": None,
-                    "message": "A trained model is not available yet."
+                    "message": "A trained model is not available yet.",
                 }
 
         model = self.models[risk_type]
 
-        # Prepare input only when a trained model is available.
+        # Prepare input using the fixed feature order.
         feature_values = self._prepare_model_input(
             risk_type,
             features,
@@ -239,4 +243,5 @@ class RiskInferenceEngine:
             ) from exc
 
 
+# Shared inference engine instance.
 risk_engine = RiskInferenceEngine()
