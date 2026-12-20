@@ -1,0 +1,102 @@
+[
+  {
+    "user_id": "mock-user-01",
+    "name": "Aarav",
+    "savedLocations": [
+      {
+        "location_id": "loc-01",
+        "name": "Shimla Home",
+        "latitude": 31.105,
+        "longitude": 77.173,
+        "alert_radius_km": 5,
+        "risk_threshold": "High",
+        "channels": ["sms", "email"],
+        "preferred_language": "en"
+      },
+      {
+        "location_id": "loc-02",
+        "name": "Highland Cabin",
+        "latitude": 31.215,
+        "longitude": 77.255,
+        "alert_radius_km": 5,
+        "risk_threshold": "High",
+        "channels": ["sms", "email"],
+        "preferred_language": "en"
+      }
+    ],
+    "preferred_language": "en",
+    "phone": "+910000000001",
+    "email": "aarav.mock@example.com",
+    "channels": ["sms", "email"]
+  },
+  {
+    "user_id": "mock-user-02",
+    "name": "Meera",
+    "savedLocations": [
+      {
+        "location_id": "loc-03",
+        "name": "Ridge Clinic",
+        "latitude": 31.12,
+        "longitude": 77.19,
+        "alert_radius_km": 4,
+        "risk_threshold": "Severe",
+        "channels": ["sms", "voice"],
+        "preferred_language": "hi"
+      }
+    ],
+    "preferred_language": "hi",
+    "phone": "+910000000002",
+    "email": "meera.mock@example.com",
+    "channels": ["sms", "voice"]
+  },
+  {
+    "user_id": "mock-user-03",
+    "name": "Karthik",
+    "savedLocations": [
+      {
+        "location_id": "loc-04",
+        "name": "Valley Depot",
+        "latitude": 30.9,
+        "longitude": 77.1,
+        "alert_radius_km": 5,
+        "risk_threshold": "High",
+        "channels": ["sms"],
+        "preferred_language": "ta"
+      },
+      {
+        "location_id": "loc-05",
+        "name": "Pass Outpost",
+        "latitude": 31.24,
+        "longitude": 77.29,
+        "alert_radius_km": 6,
+        "risk_threshold": "High",
+        "channels": ["sms"],
+        "preferred_language": "ta"
+      }
+    ],
+    "preferred_language": "ta",
+    "phone": "+910000000003",
+    "email": null,
+    "channels": ["sms"]
+  },
+  {
+    "user_id": "mock-user-04",
+    "name": "Priya",
+    "savedLocations": [
+      {
+        "location_id": "loc-06",
+        "name": "Valley Clinic",
+        "latitude": 30.905,
+        "longitude": 77.105,
+        "alert_radius_km": 5,
+        "risk_threshold": "High",
+        "channels": ["sms", "email"],
+        "preferred_language": "te"
+      }
+    ],
+    "preferred_language": "te",
+    "phone": "+910000000004",
+    "email": "priya.mock@example.com",
+    "channels": ["sms", "email"]
+  }
+]

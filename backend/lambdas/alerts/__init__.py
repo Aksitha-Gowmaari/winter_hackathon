@@ -1,0 +1,1 @@
+"""WinterGuard Alerts & Notifications module."""

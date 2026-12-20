@@ -1,0 +1,78 @@
+[
+  {
+    "cell_id": "cell_north_01",
+    "location": "North Ridge Sector 1",
+    "latitude": 31.1048,
+    "longitude": 77.1734,
+    "cell_boundaries": {
+      "min_lat": 31.08,
+      "max_lat": 31.13,
+      "min_lon": 77.14,
+      "max_lon": 77.2
+    },
+    "risk_score": 0.92,
+    "risk_level": "Severe",
+    "predicted_at": "2026-12-17T10:00:00Z",
+    "visibility": 0.4,
+    "aqi": 310,
+    "temperature": -6.5,
+    "summary": "Heavy snowfall and freezing wind expected over the next 6 hours."
+  },
+  {
+    "cell_id": "cell_ridge_04",
+    "location": "Highland Pass 4",
+    "latitude": 31.22,
+    "longitude": 77.26,
+    "cell_boundaries": {
+      "min_lat": 31.19,
+      "max_lat": 31.25,
+      "min_lon": 77.22,
+      "max_lon": 77.3
+    },
+    "risk_score": 0.78,
+    "risk_level": "High",
+    "predicted_at": "2026-12-17T10:15:00Z",
+    "visibility": 1.2,
+    "aqi": 185,
+    "temperature": -2.0,
+    "summary": "Sub-zero temperatures and black ice risk on ridge roads."
+  },
+  {
+    "cell_id": "cell_valley_02",
+    "location": "Valley Floor 2",
+    "latitude": 30.9,
+    "longitude": 77.1,
+    "cell_boundaries": {
+      "min_lat": 30.87,
+      "max_lat": 30.93,
+      "min_lon": 77.07,
+      "max_lon": 77.13
+    },
+    "risk_score": 0.45,
+    "risk_level": "Moderate",
+    "predicted_at": "2026-12-17T10:30:00Z",
+    "visibility": 4.5,
+    "aqi": 120,
+    "temperature": 2.5,
+    "summary": "Light frost expected overnight; monitor conditions."
+  },
+  {
+    "cell_id": "cell_south_03",
+    "location": "South Plains 3",
+    "latitude": 30.7,
+    "longitude": 76.8,
+    "cell_boundaries": {
+      "min_lat": 30.67,
+      "max_lat": 30.73,
+      "min_lon": 76.77,
+      "max_lon": 76.83
+    },
+    "risk_score": 0.15,
+    "risk_level": "Low",
+    "predicted_at": "2026-12-17T10:45:00Z",
+    "visibility": 8.0,
+    "aqi": 75,
+    "temperature": 6.0,
+    "summary": "Normal winter temperatures."
+  }
+]

@@ -1,0 +1,7 @@
+# Local development & testing dependencies for the WinterGuard Alerts module.
+# Core module skeletons use the Python 3.10+ standard library so no AWS SDK
+# or credentials are required during local development.
+pytest>=8.0.0
+
+# Future AWS integration (deferred until local alert engine is approved):
+# boto3>=1.34.0
