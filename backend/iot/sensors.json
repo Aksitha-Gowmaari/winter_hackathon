@@ -1,0 +1,49 @@
+{
+  "schema_version": "1.0",
+  "dataset_type": "synthetic_demo_sensor_registry",
+  "warning": "Simulated device definitions only; not deployed devices or real measurements.",
+  "sensors": [
+    {
+      "sensor_id": "DEMO-NCR-001",
+      "name": "North Delhi demo station",
+      "latitude": 28.7041,
+      "longitude": 77.1025,
+      "variables": [
+        "temperature_c",
+        "relative_humidity_pct",
+        "wind_speed_mps",
+        "pressure_hpa",
+        "pm25_ug_m3"
+      ],
+      "status": "simulated"
+    },
+    {
+      "sensor_id": "DEMO-NCR-002",
+      "name": "Central Delhi demo station",
+      "latitude": 28.6139,
+      "longitude": 77.209,
+      "variables": [
+        "temperature_c",
+        "relative_humidity_pct",
+        "wind_speed_mps",
+        "pressure_hpa",
+        "pm25_ug_m3"
+      ],
+      "status": "simulated"
+    },
+    {
+      "sensor_id": "DEMO-GGN-001",
+      "name": "Gurugram demo station",
+      "latitude": 28.4595,
+      "longitude": 77.0266,
+      "variables": [
+        "temperature_c",
+        "relative_humidity_pct",
+        "wind_speed_mps",
+        "pressure_hpa",
+        "pm25_ug_m3"
+      ],
+      "status": "simulated"
+    }
+  ]
+}
