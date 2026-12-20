@@ -99,10 +99,41 @@ def predict_weather(data: WeatherInput):
             "air_quality_risk": air_quality_result.get("risk_level")
             if air_quality_result["status"] == "success"
             else air_quality_result["status"],
+            "air_quality_estimate_us_aqi": air_quality_result.get("prediction"),
 
             "fog_model_status": fog_result["status"],
             "visibility_model_status": visibility_result["status"],
             "air_quality_model_status": air_quality_result["status"]
         },
         "message": "Weather features calculated and inference engine executed."
+    }
+
+# --------------------------------------------------
+# IoT SENSOR ANOMALY DETECTION API
+# --------------------------------------------------
+
+class SensorAnomalyInput(BaseModel):
+    # At least 10 historical normal readings are required.
+    baseline_readings: list[list[float]] = Field(min_length=10)
+
+    # One or more new sensor readings to check.
+    readings: list[list[float]] = Field(min_length=1)
+
+@app.post("/api/sensors/anomaly")
+def detect_sensor_anomalies(data: SensorAnomalyInput):
+    from ai.risk_engine.sensor_anomaly import SensorAnomalyDetector
+
+    # Train detector using supplied baseline readings.
+    detector = SensorAnomalyDetector()
+    detector.fit(data.baseline_readings)
+
+    # Check new IoT sensor readings.
+    results = detector.predict(data.readings)
+
+    return {
+        "status": "success",
+        "project": "MistMap",
+        "sensor_readings_checked": len(results),
+        "results": results,
+        "message": "IoT sensor anomaly detection completed."
     }
