@@ -3,6 +3,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from typing import Optional
+from ai.risk_engine.sensor_weather_fusion import fuse_sensor_weather
 
 from ai.risk_engine.physics_features import extract_physics_features
 from ai.inference.inference import risk_engine
@@ -136,4 +137,29 @@ def detect_sensor_anomalies(data: SensorAnomalyInput):
         "sensor_readings_checked": len(results),
         "results": results,
         "message": "IoT sensor anomaly detection completed."
+    }
+# --------------------------------------------------
+# SENSOR + WEATHER FORECAST FUSION API
+# --------------------------------------------------
+
+class SensorWeatherFusionInput(BaseModel):
+    sensor_readings: Optional[dict] = None
+    forecast_readings: Optional[dict] = None
+    sensor_weight: float = Field(default=0.7, ge=0, le=1)
+
+
+@app.post("/api/sensors/fusion")
+def sensor_weather_fusion(data: SensorWeatherFusionInput):
+
+    result = fuse_sensor_weather(
+        sensor_readings=data.sensor_readings,
+        forecast_readings=data.forecast_readings,
+        sensor_weight=data.sensor_weight,
+    )
+
+    return {
+        "status": "success",
+        "project": "MistMap",
+        **result,
+        "message": "Sensor and weather forecast fusion completed."
     }
