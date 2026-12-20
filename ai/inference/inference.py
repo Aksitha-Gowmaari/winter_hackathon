@@ -2,8 +2,10 @@
 """
 MistMap - Model inference module.
 
-Supports fog classification, visibility regression,
-and air-quality prediction.
+Supports:
+- Fog / low-visibility classification
+- Visibility regression
+- Air-quality prediction
 """
 
 from pathlib import Path
@@ -32,11 +34,9 @@ MODEL_FEATURE_COLUMNS = {
     ),
     "visibility": (
         "temperature_c",
+        "dew_point_c",
         "humidity_pct",
         "wind_speed_mps",
-        "pressure_hpa",
-        "pm25_ug_m3",
-        "near_zero_wind",
     ),
     "air_quality": (
         "temperature_c",
@@ -66,7 +66,7 @@ class RiskInferenceEngine:
 
         loaded = joblib.load(model_path)
 
-        # Fog model is stored as a bundle.
+        # Support models saved directly or inside a bundle.
         if isinstance(loaded, dict) and "model" in loaded:
             self.models[risk_type] = loaded["model"]
         else:
@@ -123,6 +123,7 @@ class RiskInferenceEngine:
                 )
 
         values = [float(features[column]) for column in columns]
+
         array = np.asarray([values], dtype=float)
 
         if not np.isfinite(array).all():
@@ -160,6 +161,7 @@ class RiskInferenceEngine:
         )
 
         try:
+            # Classification models
             if hasattr(model, "predict_proba"):
                 probabilities = model.predict_proba(feature_values)[0]
                 classes = getattr(model, "classes_", None)
@@ -188,12 +190,27 @@ class RiskInferenceEngine:
                     "risk_level": risk_level,
                 }
 
-            prediction = model.predict(feature_values)[0]
+            # Regression models
+            prediction = float(model.predict(feature_values)[0])
+
+            if not np.isfinite(prediction):
+                raise ValueError("Model returned an invalid prediction.")
+
+            if risk_type == "visibility":
+                return {
+                    "status": "success",
+                    "risk_type": risk_type,
+                    "predicted_visibility_m": prediction,
+                    "model_note": (
+                        "Experimental Delhi 2024 baseline; "
+                        "not validated for other locations."
+                    ),
+                }
 
             return {
                 "status": "success",
                 "risk_type": risk_type,
-                "prediction": float(prediction),
+                "prediction": prediction,
                 "risk_level": "MODEL_OUTPUT",
             }
 

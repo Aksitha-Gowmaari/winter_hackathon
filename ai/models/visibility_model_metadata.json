@@ -1,0 +1,24 @@
+{
+    "model_name": "Visibility Regression",
+    "algorithm": "RandomForestRegressor",
+    "location": "Safdarjung, Delhi, India",
+    "year": 2024,
+    "target": "visibility_m",
+    "features": [
+        "temperature_c",
+        "dew_point_c",
+        "humidity_pct",
+        "wind_speed_mps"
+    ],
+    "training_rows": 2308,
+    "testing_rows": 578,
+    "mae_metres": 938.83,
+    "rmse_metres": 1146.61,
+    "r2_score": -1.0629,
+    "status": "experimental_baseline",
+    "limitations": [
+        "Negative R2 indicates performance worse than the test-set mean baseline.",
+        "Not validated for locations outside Safdarjung, Delhi.",
+        "Not suitable for reliable operational visibility predictions."
+    ]
+}
