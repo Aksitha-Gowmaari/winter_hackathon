@@ -1,0 +1,19 @@
+{
+    "model": "RandomForestClassifier",
+    "location": "Safdarjung, Delhi, India",
+    "year": 2024,
+    "target": "visibility_m <= 1000",
+    "target_description": "Low-visibility proxy, not verified fog observations",
+    "features": [
+        "temperature_c",
+        "dew_point_c",
+        "humidity_pct",
+        "wind_speed_mps"
+    ],
+    "training_rows": 2308,
+    "testing_rows": 578,
+    "accuracy": 0.6159,
+    "low_visibility_precision": 0.77,
+    "low_visibility_recall": 0.56,
+    "low_visibility_f1": 0.65
+}

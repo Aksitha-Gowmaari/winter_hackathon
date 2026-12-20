@@ -2,8 +2,8 @@
 """
 MistMap - Model inference module.
 
-Uses a fixed feature order for all risk models.
-Returns MODEL_NOT_TRAINED when a model is unavailable.
+Supports fog classification, visibility regression,
+and air-quality prediction.
 """
 
 from pathlib import Path
@@ -23,16 +23,12 @@ MODEL_FILES = {
     "air_quality": MODEL_DIR / "aqi_model.joblib",
 }
 
-# Fixed feature order.
-# All model training code must use this same order.
 MODEL_FEATURE_COLUMNS = {
     "fog": (
         "temperature_c",
+        "dew_point_c",
         "humidity_pct",
         "wind_speed_mps",
-        "pressure_hpa",
-        "pm25_ug_m3",
-        "near_zero_wind",
     ),
     "visibility": (
         "temperature_c",
@@ -54,14 +50,12 @@ MODEL_FEATURE_COLUMNS = {
 
 
 class RiskInferenceEngine:
-    """Loads trained models and generates risk predictions."""
+    """Loads trained models and generates predictions."""
 
     def __init__(self) -> None:
         self.models: Dict[str, Any] = {}
 
     def load_model(self, risk_type: str) -> bool:
-        """Load a trained model if its file exists."""
-
         if risk_type not in MODEL_FILES:
             raise ValueError(f"Unsupported risk type: {risk_type}")
 
@@ -70,15 +64,17 @@ class RiskInferenceEngine:
         if not model_path.exists():
             return False
 
-        self.models[risk_type] = joblib.load(model_path)
+        loaded = joblib.load(model_path)
+
+        # Fog model is stored as a bundle.
+        if isinstance(loaded, dict) and "model" in loaded:
+            self.models[risk_type] = loaded["model"]
+        else:
+            self.models[risk_type] = loaded
+
         return True
 
-    def _validate_features(
-        self,
-        features: Dict[str, Any],
-    ) -> None:
-        """Validate the supplied feature dictionary."""
-
+    def _validate_features(self, features: Dict[str, Any]) -> None:
         if not isinstance(features, dict) or not features:
             raise ValueError("Features must be a non-empty dictionary.")
 
@@ -104,22 +100,19 @@ class RiskInferenceEngine:
         features: Dict[str, Any],
         model: Any,
     ) -> pd.DataFrame:
-        """Build model input using the fixed feature order."""
 
         columns = MODEL_FEATURE_COLUMNS[risk_type]
 
-        missing_columns = [
+        missing = [
             column for column in columns
             if column not in features or features[column] is None
         ]
 
-        if missing_columns:
+        if missing:
             raise ValueError(
-                "Missing required model features: "
-                + ", ".join(missing_columns)
+                "Missing required model features: " + ", ".join(missing)
             )
 
-        # Check feature names stored by trained models.
         model_columns = getattr(model, "feature_names_in_", None)
 
         if model_columns is not None:
@@ -129,36 +122,25 @@ class RiskInferenceEngine:
                     "MODEL_FEATURE_COLUMNS."
                 )
 
-        try:
-            values = [float(features[column]) for column in columns]
-        except (ValueError, TypeError) as exc:
-            raise ValueError(
-                "Model features must contain valid numeric values."
-            ) from exc
+        values = [float(features[column]) for column in columns]
+        array = np.asarray([values], dtype=float)
 
-        feature_array = np.asarray([values], dtype=float)
+        if not np.isfinite(array).all():
+            raise ValueError("Model features must contain finite numbers.")
 
-        if not np.isfinite(feature_array).all():
-            raise ValueError(
-                "Model features must contain finite numbers."
-            )
-
-        # Preserve feature names for scikit-learn.
-        return pd.DataFrame(feature_array, columns=columns)
+        return pd.DataFrame(array, columns=columns)
 
     def predict(
         self,
         risk_type: str,
         features: Dict[str, Any],
     ) -> Dict[str, Any]:
-        """Generate a prediction using a loaded model."""
 
         if risk_type not in MODEL_FILES:
             raise ValueError(f"Unsupported risk type: {risk_type}")
 
         self._validate_features(features)
 
-        # Check model availability.
         if risk_type not in self.models:
             if not self.load_model(risk_type):
                 return {
@@ -171,7 +153,6 @@ class RiskInferenceEngine:
 
         model = self.models[risk_type]
 
-        # Prepare input using the fixed feature order.
         feature_values = self._prepare_model_input(
             risk_type,
             features,
@@ -181,37 +162,18 @@ class RiskInferenceEngine:
         try:
             if hasattr(model, "predict_proba"):
                 probabilities = model.predict_proba(feature_values)[0]
-
                 classes = getattr(model, "classes_", None)
 
-                if classes is not None:
-                    positive_indices = [
-                        index for index, label in enumerate(classes)
-                        if label == 1
-                    ]
+                if classes is None or 1 not in classes:
+                    raise ValueError(
+                        "Model does not contain positive class 1."
+                    )
 
-                    if not positive_indices:
-                        raise ValueError(
-                            "Model does not contain the positive class 1."
-                        )
-
-                    positive_index = positive_indices[0]
-                else:
-                    if len(probabilities) < 2:
-                        raise ValueError(
-                            "Model did not return two class probabilities."
-                        )
-                    positive_index = 1
-
+                positive_index = list(classes).index(1)
                 probability = float(probabilities[positive_index])
 
-                if (
-                    not np.isfinite(probability)
-                    or not 0 <= probability <= 1
-                ):
-                    raise ValueError(
-                        "Model returned an invalid probability."
-                    )
+                if not np.isfinite(probability) or not 0 <= probability <= 1:
+                    raise ValueError("Model returned invalid probability.")
 
                 risk_level = (
                     "HIGH" if probability >= 0.7
